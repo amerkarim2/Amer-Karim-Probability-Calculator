@@ -2,11 +2,9 @@
   "name": "amer-karim-probability-calculator",
   "version": "1.0.0",
   "private": true,
-  "description": "Probability and counting for the Thanawiya statistics chapter, by Amer Karim",
+  "description": "Probability by Amer Karim: a probability from a count, the complement, the union of two events with the overlap taken out once, conditional probability, whether two events are independent, the odds, and at least one success in n tries",
   "type": "commonjs",
-  "scripts": {
-    "test": "node --test"
-  },
+  "scripts": { "test": "node --test" },
   "license": "MIT",
   "author": "Amer Karim"
 }

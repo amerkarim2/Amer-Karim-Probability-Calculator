@@ -1,105 +1,95 @@
-// Amer Karim Probability and Counting Calculator (no DOM)
+// Amer Karim Probability Calculator - a probability from a count, the complement, the union of two events
+// with the overlap taken out once, conditional probability, whether two events are independent, and the
+// odds that go with a probability (no DOM)
 (function (root) {
   'use strict';
 
-  function int(v, name) {
+  function chance(v, name) {
     var n = Number(v);
-    if (!isFinite(n) || Math.floor(n) !== n) throw new Error('القيمة ' + name + ' لازم تكون عددًا صحيحًا');
+    if (!isFinite(n)) throw new Error((name || 'الاحتمال') + ' لازم يكون رقم');
+    if (n < 0 || n > 1) throw new Error((name || 'الاحتمال') + ' لازم يكون بين صفر وواحد');
     return n;
   }
 
-  function factorial(n) {
-    n = int(n, 'n');
-    if (n < 0) throw new Error('المضروب لا يُعرَّف للأعداد السالبة');
-    if (n > 170) throw new Error('الرقم كبير جدًا للمضروب');
-    var f = 1;
-    for (var i = 2; i <= n; i++) f *= i;
-    return f;
+  function count(v, name) {
+    var n = Number(v);
+    if (!isFinite(n)) throw new Error(name + ' لازم يكون رقم');
+    if (Math.floor(n) !== n) throw new Error(name + ' لازم يكون عدد صحيح');
+    if (n < 0) throw new Error(name + ' مش ممكن يكون سالب');
+    return n;
   }
 
-  function permutations(n, r) {
-    n = int(n, 'n'); r = int(r, 'r');
-    if (n < 0 || r < 0) throw new Error('القيم لازم تكون موجبة');
-    if (r > n) throw new Error('r لازم يكون أصغر من أو يساوي n');
-    var p = 1;
-    for (var i = 0; i < r; i++) p *= (n - i);
-    return p;
+  function fromCounts(favourable, total) {
+    var f = count(favourable, 'عدد الحالات المناسبة');
+    var t = count(total, 'عدد الحالات الكلي');
+    if (t === 0) throw new Error('عدد الحالات الكلي مش ممكن يكون صفر');
+    if (f > t) throw new Error('عدد الحالات المناسبة أكبر من الكلي');
+    return { probability: f / t, favourable: f, total: t, against: (t - f) / t };
   }
 
-  function combinations(n, r) {
-    n = int(n, 'n'); r = int(r, 'r');
-    if (n < 0 || r < 0) throw new Error('القيم لازم تكون موجبة');
-    if (r > n) throw new Error('r لازم يكون أصغر من أو يساوي n');
-    r = Math.min(r, n - r);
-    var c = 1;
-    for (var i = 1; i <= r; i++) c = c * (n - r + i) / i;
-    return Math.round(c);
+  function complement(p) {
+    return 1 - chance(p);
   }
 
-  function binomialProbability(n, k, p) {
-    n = int(n, 'n'); k = int(k, 'k');
-    p = Number(p);
-    if (!isFinite(p) || p < 0 || p > 1) throw new Error('الاحتمال لازم يكون بين 0 و 1');
-    if (k < 0 || k > n) throw new Error('k لازم يكون بين 0 و n');
-    return combinations(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
+  function union(pA, pB, pBoth) {
+    var a = chance(pA, 'احتمال الأول');
+    var b = chance(pB, 'احتمال التاني');
+    var both = pBoth === undefined ? 0 : chance(pBoth, 'احتمال الاتنين مع بعض');
+    var u = a + b - both;
+    if (u > 1 + 1e-12) throw new Error('الاتحاد طلع أكبر من واحد، راجع احتمال الاتنين مع بعض');
+    return { union: Math.min(u, 1), overlap: both };
   }
 
-  function binomialTable(n, p) {
-    var out = [];
-    for (var k = 0; k <= n; k++) out.push(binomialProbability(n, k, p));
-    return out;
+  function intersection(pA, pB) {
+    return chance(pA, 'احتمال الأول') * chance(pB, 'احتمال التاني');
   }
 
-  function atLeast(n, k, p) {
-    var s = 0;
-    for (var i = k; i <= n; i++) s += binomialProbability(n, i, p);
-    return s;
+  function conditional(pBoth, pGiven) {
+    var b = chance(pBoth, 'احتمال الاتنين مع بعض');
+    var g = chance(pGiven, 'احتمال الشرط');
+    if (g === 0) throw new Error('احتمال الشرط مش ممكن يكون صفر');
+    if (b > g + 1e-12) throw new Error('احتمال الاتنين أكبر من احتمال الشرط، وده مستحيل');
+    return b / g;
   }
 
-  function atMost(n, k, p) { return 1 - atLeast(n, k + 1, p); }
-
-  function expectedBinomial(n, p) { return int(n, 'n') * Number(p); }
-  function varianceBinomial(n, p) { var pp = Number(p); return int(n, 'n') * pp * (1 - pp); }
-
-  function independent(list) {
-    if (!list || !list.length) throw new Error('محتاج احتمال واحد على الأقل');
-    var out = 1;
-    for (var i = 0; i < list.length; i++) {
-      var q = Number(list[i]);
-      if (!isFinite(q) || q < 0 || q > 1) throw new Error('كل احتمال لازم يكون بين 0 و 1');
-      out *= q;
-    }
-    return out;
+  function independent(pA, pB, pBoth) {
+    var a = chance(pA, 'احتمال الأول');
+    var b = chance(pB, 'احتمال التاني');
+    var both = chance(pBoth, 'احتمال الاتنين مع بعض');
+    var expected = a * b;
+    return { expected: expected, actual: both, independent: Math.abs(both - expected) < 1e-12, difference: both - expected };
   }
 
-  function zScore(x, mean, sd) {
-    x = Number(x); mean = Number(mean); sd = Number(sd);
-    if (!isFinite(x) || !isFinite(mean)) throw new Error('قيم غير رقمية');
-    if (!isFinite(sd) || sd <= 0) throw new Error('الانحراف المعياري لازم يكون أكبر من صفر');
-    return (x - mean) / sd;
+  function mutuallyExclusive(pBoth) {
+    return chance(pBoth, 'احتمال الاتنين مع بعض') === 0;
   }
 
-  // Normal CDF using the Abramowitz-Stegun error function approximation (|error| < 1.5e-7)
-  function erf(x) {
-    var s = x < 0 ? -1 : 1;
-    x = Math.abs(x);
-    var t = 1 / (1 + 0.3275911 * x);
-    var y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
-    return s * y;
+  function odds(p) {
+    var v = chance(p);
+    if (v === 0) return { forEvent: 0, againstEvent: Infinity, text: '0 : 1' };
+    if (v === 1) return { forEvent: Infinity, againstEvent: 0, text: '1 : 0' };
+    return { forEvent: v / (1 - v), againstEvent: (1 - v) / v, text: v / (1 - v) + ' : 1' };
   }
 
-  function normalCdf(z) {
-    z = Number(z);
-    if (!isFinite(z)) throw new Error('z مش رقم');
-    return 0.5 * (1 + erf(z / Math.SQRT2));
+  function atLeastOne(p, trials) {
+    var v = chance(p, 'احتمال المحاولة الواحدة');
+    var n = count(trials, 'عدد المحاولات');
+    if (n === 0) throw new Error('عدد المحاولات لازم يكون واحد على الأقل');
+    return 1 - Math.pow(1 - v, n);
   }
 
   var api = {
-    factorial: factorial, permutations: permutations, combinations: combinations,
-    binomialProbability: binomialProbability, binomialTable: binomialTable,
-    atLeast: atLeast, atMost: atMost, expectedBinomial: expectedBinomial, varianceBinomial: varianceBinomial,
-    independent: independent, zScore: zScore, normalCdf: normalCdf, erf: erf
+    fromCounts: fromCounts,
+    complement: complement,
+    union: union,
+    intersection: intersection,
+    conditional: conditional,
+    independent: independent,
+    mutuallyExclusive: mutuallyExclusive,
+    odds: odds,
+    atLeastOne: atLeastOne
   };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  root.ProbCore = api;
+
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  root.ProbabilityTool = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

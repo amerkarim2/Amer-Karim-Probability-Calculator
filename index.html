@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Amer Karim Probability and Counting Calculator</title>
+<title>Amer Karim — Probability Calculator</title>
 <style>
 :root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
 *{box-sizing:border-box}
@@ -17,134 +17,103 @@ h2{margin:0 0 10px;font-size:1.05rem}
 label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
 input{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe;direction:ltr;text-align:left}
 .hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
-button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer;margin-top:10px}
 table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
 th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
 td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
 .err{color:var(--warn);font-weight:600}
+.big{direction:rtl;text-align:center;background:#f0f7fb;border-radius:8px;padding:10px;margin-top:10px;font-size:1rem}
+.big .ltr{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Menlo,Consolas,monospace}
 footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
 </style>
 <header>
-  <h1>Amer Karim Probability and Counting Calculator</h1>
-  <p>التباديل والتوافيق، التوزيع ذو الحدين، والمتغير المعياري</p>
+  <h1>Amer Karim — Probability Calculator</h1>
+  <p>احتمال من عدد الحالات، والمتمم، واتحاد حدثين، والاحتمال الشرطي، والاستقلال، والاحتمالات المعاكسة</p>
 </header>
 <main>
+
 <section>
-  <h2>1) التباديل والتوافيق</h2>
+  <h2>1) احتمال من عدد الحالات</h2>
   <div class="grid">
-    <div><label for="n1">n</label><input id="n1" value="10"></div>
-    <div><label for="r1">r</label><input id="r1" value="3"></div>
+    <div><label for="f1">عدد الحالات المناسبة</label><input id="f1" value="3"></div>
+    <div><label for="t1">عدد الحالات الكلي</label><input id="t1" value="12"></div>
   </div>
-  <p class="hint">التبديل يهتم بالترتيب، والتوفيقة لا. مثال: اختيار 3 طلاب من 10 لجنة = توافيق.</p>
-  <p style="margin-top:12px"><button onclick="runCount()">احسب</button></p>
-  <div id="kout"></div>
+  <button onclick="runCounts()">احسب</button>
+  <div id="countsout"></div>
+  <p class="hint">P = عدد الحالات المناسبة ÷ الكلي، والمتمم هو احتمال عدم الحدوث، والنسبة المعاكسة هي 1 − P.</p>
 </section>
 
 <section>
-  <h2>2) التوزيع ذو الحدين</h2>
+  <h2>2) حدثان مع بعض</h2>
   <div class="grid">
-    <div><label for="n2">عدد المحاولات n</label><input id="n2" value="10"></div>
-    <div><label for="p2">احتمال النجاح p</label><input id="p2" value="0.3"></div>
-    <div><label for="k2">عدد النجاحات k</label><input id="k2" value="3"></div>
+    <div><label for="pa">احتمال الحدث الأول</label><input id="pa" value="0.5"></div>
+    <div><label for="pb">احتمال الحدث التاني</label><input id="pb" value="0.4"></div>
+    <div><label for="pboth">احتمال الاتنين مع بعض</label><input id="pboth" value="0.2"></div>
   </div>
-  <p class="hint">مثال: رمي عملة 10 مرات واحتمال ظهور الصورة 0.5، أو سؤال متعدد الاختيارات احتماله 1/4.</p>
-  <p style="margin-top:12px"><button onclick="runBinomial()">احسب</button></p>
-  <div id="bout"></div>
+  <button onclick="runTwo()">احسب</button>
+  <div id="twoout"></div>
+  <p class="hint">P(A أو B) = P(A) + P(B) − P(A وB). لو الحدثان مستقلان يبقى P(A وB) = P(A) × P(B)، والشرطي P(A|B) = P(A وB) ÷ P(B).</p>
 </section>
 
 <section>
-  <h2>3) احتمال أحداث مستقلة</h2>
+  <h2>3) نجاح واحد على الأقل</h2>
   <div class="grid">
-    <div><label for="pa">احتمالات مفصولة بفاصلة</label><input id="pa" value="0.5, 0.5, 0.4"></div>
+    <div><label for="p3">احتمال النجاح في المحاولة</label><input id="p3" value="0.5"></div>
+    <div><label for="n3">عدد المحاولات</label><input id="n3" value="3"></div>
   </div>
-  <p class="hint">حدثان مستقلان معًا: P = p1 × p2. مثال: ظهور صورتين متتاليتين = 0.5 × 0.5.</p>
-  <p style="margin-top:12px"><button onclick="runIndep()">احسب</button></p>
-  <div id="iout"></div>
+  <button onclick="runLeast()">احسب</button>
+  <div id="leastout"></div>
+  <p class="hint">P(نجاح واحد على الأقل) = 1 − (1 − p)ⁿ، وهي أسرع من جمع كل الحالات الممكنة.</p>
 </section>
 
-<section>
-  <h2>4) الدرجة المعيارية والمنحنى الطبيعي</h2>
-  <div class="grid">
-    <div><label for="x">القيمة x</label><input id="x" value="75"></div>
-    <div><label for="mu">المتوسط μ</label><input id="mu" value="70"></div>
-    <div><label for="sd">الانحراف المعياري σ</label><input id="sd" value="5"></div>
-  </div>
-  <p style="margin-top:12px"><button onclick="runZ()">احسب</button></p>
-  <div id="zout"></div>
-</section>
-<footer>أداة طالب غير رسمية، من إعداد Amer Karim</footer>
 </main>
+<footer>Amer Karim — Probability Calculator. كل رقم على الصفحة من lib.js نفسه الذي تشتغل عليه الاختبارات.</footer>
 <script src="lib.js"></script>
 <script>
-function $(id){return document.getElementById(id)}
-function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
-function n(v){return Number(v).toPrecision(4)}
-function pct(v){return Number(v*100).toFixed(2)+' %'}
-function runCount(){
-  var box=$('kout');
-  try{
-    var n=Number($('n1').value),r=Number($('r1').value);
-    var P=ProbCore.permutations(n,r),C=ProbCore.combinations(n,r);
-    box.innerHTML='<table>'
-      +'<tr><th>التوافيق nCr</th><td class="num">'+C+'</td></tr>'
-      +'<tr><th>التباديل nPr</th><td class="num">'+P+'</td></tr>'
-      +'<tr><th>مضروب n!</th><td class="num">'+(n<=170?ProbCore.factorial(n):'كبير جدًا')+'</td></tr>'
-      +'</table><p class="hint">nPr = n!/(n−r)! و nCr = n!/(r!(n−r)!).</p>';
-  }catch(e){box.innerHTML='<p class="err">'+esc(e.message)+'</p>'}
+function num(id){var v=document.getElementById(id).value.trim();if(v===''){throw new Error('الحقل فاضي');}return Number(v);}
+function f(x){
+  if(!isFinite(x)) return '—';
+  return String(Math.round(x*1e8)/1e8);
 }
-function runBinomial(){
-  var box=$('bout');
+function row(k,v){return '<tr><td>'+k+'</td><td class="num">'+v+'</td></tr>';}
+function fail(id,e){document.getElementById(id).innerHTML='<p class="err">'+e.message+'</p>';}
+function runCounts(){
   try{
-    var trials=Number($('n2').value),p=Number($('p2').value),k=Number($('k2').value);
-    var pk=ProbCore.binomialProbability(trials,k,p);
-    var atLeast=ProbCore.atLeast(trials,k,p), atMost=ProbCore.atMost(trials,k,p);
-    var mean=ProbCore.expectedBinomial(trials,p), varr=ProbCore.varianceBinomial(trials,p);
-    var rows='';
-    var t=ProbCore.binomialTable(trials,p);
-    var max=t.reduce(function(m,v,i){return v>t[m]?i:m},0);
-    for(var i=0;i<=trials;i++){
-      rows+='<tr'+(i===k?' style="background:#eef6fb;font-weight:700"':'')+'><td class="num">'+i+'</td><td class="num">'+Number(t[i]*100).toFixed(2)+' %</td></tr>';
-    }
-    box.innerHTML='<table>'
-      +'<tr><th>P(X = '+k+')</th><td class="num">'+pct(pk)+'</td></tr>'
-      +'<tr><th>P(X ≥ '+k+')</th><td class="num">'+pct(atLeast)+'</td></tr>'
-      +'<tr><th>P(X ≤ '+k+')</th><td class="num">'+pct(atMost)+'</td></tr>'
-      +'<tr><th>المتوسط np</th><td class="num">'+n(mean)+'</td></tr>'
-      +'<tr><th>التباين np(1−p)</th><td class="num">'+n(varr)+'</td></tr>'
-      +'<tr><th>الانحراف المعياري</th><td class="num">'+n(Math.sqrt(varr))+'</td></tr>'
-      +'<tr><th>أكثر عدد نجاحات احتمالًا</th><td class="num">'+max+'</td></tr>'
-      +'</table><p class="hint">P(X=k) = nCk p^k (1−p)^(n−k). مجموع الاحتمالات في الجدول = 100%.</p>'
-      +'<table><tr><th>k</th><th>الاحتمال</th></tr>'+rows+'</table>';
-  }catch(e){box.innerHTML='<p class="err">'+esc(e.message)+'</p>'}
+    var r=ProbabilityTool.fromCounts(num('f1'),num('t1'));
+    var o=ProbabilityTool.odds(r.probability);
+    document.getElementById('countsout').innerHTML='<table>'+
+      row('الاحتمال',f(r.probability))+
+      row('المتمم',f(r.against))+
+      row('النسبة المعاكسة',o.text)+
+      row('نسبة الحدوث إلى عدمه',f(o.forEvent))+
+      '</table>'+
+      '<p class="big">الاحتمال <span class="ltr">'+f(r.probability)+'</span></p>';
+  }catch(e){fail('countsout',e);}
 }
-function runIndep(){
-  var box=$('iout');
+function runTwo(){
   try{
-    var list=$('pa').value.split(',').map(function(s){return s.trim()}).filter(function(s){return s!==''});
-    var p=ProbCore.independent(list);
-    var all=1;
-    for(var i=0;i<list.length;i++) all*= (1-Number(list[i]));
-    box.innerHTML='<table>'
-      +'<tr><th>كل الأحداث معًا</th><td class="num">'+pct(p)+'</td></tr>'
-      +'<tr><th>ولا حدث منها</th><td class="num">'+pct(all)+'</td></tr>'
-      +'<tr><th>حدث واحد على الأقل</th><td class="num">'+pct(1-all)+'</td></tr>'
-      +'</table><p class="hint">الاحتمالات المفصولة بفاصلة. حدث واحد على الأقل = 1 − احتمال عدم حدوث أي منها.</p>';
-  }catch(e){box.innerHTML='<p class="err">'+esc(e.message)+'</p>'}
+    var a=num('pa'),b=num('pb'),both=num('pboth');
+    var u=ProbabilityTool.union(a,b,both);
+    var ind=ProbabilityTool.independent(a,b,both);
+    var cond=ProbabilityTool.conditional(both,b);
+    document.getElementById('twoout').innerHTML='<table>'+
+      row('P(A أو B)',f(u.union))+
+      row('P(A) × P(B)',f(ind.expected))+
+      row('مستقلان؟',ind.independent?'أيوه':'لأ')+
+      row('P(A|B)',f(cond))+
+      row('متعارضان؟',ProbabilityTool.mutuallyExclusive(both)?'أيوه':'لأ')+
+      '</table>';
+  }catch(e){fail('twoout',e);}
 }
-function runZ(){
-  var box=$('zout');
+function runLeast(){
   try{
-    var z=ProbCore.zScore(Number($('x').value),Number($('mu').value),Number($('sd').value));
-    var below=ProbCore.normalCdf(z);
-    box.innerHTML='<table>'
-      +'<tr><th>الدرجة المعيارية z</th><td class="num">'+n(z)+'</td></tr>'
-      +'<tr><th>احتمال قيمة أقل من x</th><td class="num">'+pct(below)+'</td></tr>'
-      +'<tr><th>احتمال قيمة أكبر من x</th><td class="num">'+pct(1-below)+'</td></tr>'
-      +'<tr><th>بين μ−σ و μ+σ</th><td class="num">68.27 %</td></tr>'
-      +'<tr><th>بين μ−2σ و μ+2σ</th><td class="num">95.45 %</td></tr>'
-      +'</table><p class="hint">z = (x − μ)/σ. المساحة تحت المنحنى الطبيعي تعطي الاحتمال.</p>';
-  }catch(e){box.innerHTML='<p class="err">'+esc(e.message)+'</p>'}
+    var p=num('p3'),n=num('n3');
+    var least=ProbabilityTool.atLeastOne(p,n);
+    document.getElementById('leastout').innerHTML='<table>'+
+      row('نجاح واحد على الأقل',f(least))+
+      row('ولا نجاح',f(1-least))+
+      '</table>';
+  }catch(e){fail('leastout',e);}
 }
-runCount();runBinomial();runIndep();runZ();
 </script>
 </html>

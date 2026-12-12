@@ -1,114 +1,83 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 const P = require("../lib.js");
-const close = (got, want, tol, label) =>
-  assert.ok(Math.abs(got - want) <= tol, `${label}: got ${got}, expected ${want}`);
 
-test("factorial, including the edges", () => {
-  assert.equal(P.factorial(0), 1);
-  assert.equal(P.factorial(1), 1);
-  assert.equal(P.factorial(5), 120);
-  assert.equal(P.factorial(10), 3628800);
-  assert.equal(P.factorial(170) > 1e306, true, "170! is the largest that fits a double");
-  assert.throws(() => P.factorial(171), /كبير جدًا/);
-  assert.throws(() => P.factorial(-1), /السالبة/);
-  assert.throws(() => P.factorial(2.5), /صحيحًا/);
+const close = (a, b, tol = 1e-12) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} should be ${b}`);
+
+test("a probability from a count", () => {
+  const r = P.fromCounts(3, 12);
+  close(r.probability, 0.25);
+  close(r.against, 0.75);
+  assert.equal(r.favourable, 3);
+  assert.equal(r.total, 12);
+  close(P.fromCounts(6, 6).probability, 1);
+  close(P.fromCounts(0, 6).probability, 0);
 });
 
-test("permutations and combinations", () => {
-  assert.equal(P.permutations(5, 2), 20);
-  assert.equal(P.permutations(10, 3), 720);
-  assert.equal(P.combinations(52, 5), 2598960);
-  assert.equal(P.combinations(10, 3), 120);
-  assert.equal(P.combinations(5, 0), 1);
-  assert.equal(P.combinations(5, 5), 1);
-  assert.equal(P.combinations(30, 15), 155117520);
+test("the complement", () => {
+  close(P.complement(0.25), 0.75);
+  close(P.complement(0), 1);
+  close(P.complement(1), 0);
 });
 
-test("combinations are exact while the numbers fit a double, and consistent beyond that", () => {
-  for (let n = 0; n <= 30; n += 1) {
-    for (let r = 0; r <= n; r += 1) {
-      const c = P.combinations(n, r);
-      assert.equal(c, P.combinations(n, n - r), `symmetry at ${n},${r}`);
-      if (r + 1 <= n - 1) {
-        assert.equal(P.combinations(n, r + 1), P.combinations(n - 1, r) + P.combinations(n - 1, r + 1), `Pascal at ${n},${r}`);
-      }
-      const perm = P.permutations(n, r), product = c * P.factorial(r);
-      if (n <= 20) {
-        assert.equal(perm, product, `nPr = nCr r! exactly at ${n},${r}`);
-      } else {
-        // Above 2^53 the doubles themselves cannot be exact, so compare relatively.
-        assert.ok(Math.abs(perm - product) <= 1e-12 * Math.max(perm, product), `nPr = nCr r! at ${n},${r}`);
-      }
-    }
-  }
-});
-
-test("binomial probability", () => {
-  close(P.binomialProbability(10, 3, 0.5), 0.1171875, 1e-12, "10 choose 3 with p = 0.5");
-  close(P.binomialProbability(5, 0, 0.3), Math.pow(0.7, 5), 1e-12, "no successes");
-  close(P.binomialProbability(5, 5, 0.3), Math.pow(0.3, 5), 1e-12, "all successes");
-  close(P.binomialProbability(4, 2, 0), 0, 1e-12, "p = 0 means never");
-  close(P.binomialProbability(4, 0, 0), 1, 1e-12, "p = 0 and k = 0 is certain");
-});
-
-test("the binomial table sums to one", () => {
-  for (const [n, p] of [[10, 0.3], [20, 0.5], [8, 0.9]]) {
-    const table = P.binomialTable(n, p);
-    assert.equal(table.length, n + 1);
-    close(table.reduce((a, b) => a + b, 0), 1, 1e-12, `sum for n=${n}, p=${p}`);
-  }
-});
-
-test("at least and at most are complementary", () => {
-  for (const k of [0, 1, 5, 10]) {
-    close(P.atLeast(10, k, 0.4) + P.atMost(10, k - 1, 0.4), 1, 1e-12, `complement at k=${k}`);
-  }
-  close(P.atLeast(10, 0, 0.4), 1, 1e-12, "at least none is certain");
-  close(P.atLeast(10, 11, 0.4), 0, 1e-12, "at least eleven of ten is impossible");
-});
-
-test("expected value and variance of a binomial", () => {
-  close(P.expectedBinomial(10, 0.3), 3, 1e-12, "np");
-  close(P.varianceBinomial(10, 0.3), 2.1, 1e-12, "np(1-p)");
+test("the union takes the overlap out once", () => {
+  close(P.union(0.5, 0.4, 0.2).union, 0.7);
+  close(P.union(0.5, 0.4).union, 0.9);
+  close(P.union(0.5, 0.5, 0).union, 1);
+  close(P.union(0.5, 0.4, 0.2).overlap, 0.2);
 });
 
 test("independent events multiply", () => {
-  close(P.independent([0.5, 0.5]), 0.25, 1e-12, "two coins");
-  close(P.independent([0.9, 0.8, 0.5]), 0.36, 1e-12, "three events");
-  assert.throws(() => P.independent([]), /احتمال واحد/);
-  assert.throws(() => P.independent([0.5, 1.5]), /بين 0 و 1/);
+  close(P.intersection(0.5, 0.5), 0.25);
+  close(P.intersection(0.2, 0.3), 0.06);
+  const check = P.independent(0.5, 0.5, 0.25);
+  assert.equal(check.independent, true);
+  close(check.expected, 0.25);
+  assert.equal(P.independent(0.5, 0.5, 0.4).independent, false);
 });
 
-test("z scores and the normal curve", () => {
-  close(P.zScore(85, 70, 10), 1.5, 1e-12, "z");
-  assert.throws(() => P.zScore(85, 70, 0), /أكبر من صفر/);
-  close(P.normalCdf(0), 0.5, 1e-9, "the middle");
-  close(P.normalCdf(1.96), 0.975, 5e-4, "the 95 percent point");
-  close(P.normalCdf(-1.96), 0.025, 5e-4, "the lower tail");
-  close(P.normalCdf(1) - P.normalCdf(-1), 0.6827, 1e-3, "one sigma");
-  close(P.normalCdf(2) - P.normalCdf(-2), 0.9545, 1e-3, "two sigma");
-  close(P.normalCdf(3) - P.normalCdf(-3), 0.9973, 1e-3, "three sigma");
-  close(P.normalCdf(0.5) + P.normalCdf(-0.5), 1, 1e-7, "symmetry");
+test("conditional probability", () => {
+  close(P.conditional(0.2, 0.5), 0.4);
+  close(P.conditional(0.5, 0.5), 1);
 });
 
-test("bad input is refused with a reason", () => {
-  assert.throws(() => P.combinations(3, 5), /أصغر من أو يساوي/);
-  assert.throws(() => P.permutations(-1, 0), /موجبة/);
-  assert.throws(() => P.binomialProbability(10, 11, 0.5), /بين 0 و n/);
-  assert.throws(() => P.binomialProbability(10, 3, 1.5), /بين 0 و 1/);
-  assert.throws(() => P.normalCdf(NaN), /مش رقم/);
+test("mutually exclusive and the odds", () => {
+  assert.equal(P.mutuallyExclusive(0), true);
+  assert.equal(P.mutuallyExclusive(0.1), false);
+  close(P.odds(0.25).forEvent, 1 / 3);
+  close(P.odds(0.25).againstEvent, 3);
+  assert.equal(P.odds(0).text, "0 : 1");
+  assert.equal(P.odds(1).text, "1 : 0");
 });
 
-test("the normal CDF rises monotonically and stays within 0 and 1", () => {
-  let previous = -1;
-  for (let z = -4; z <= 4; z += 0.05) {
-    const v = P.normalCdf(z);
-    assert.ok(v >= 0 && v <= 1, `range at z=${z}`);
-    assert.ok(v >= previous, `monotone at z=${z}`);
-    previous = v;
-  }
+test("at least one success in n tries", () => {
+  close(P.atLeastOne(0.5, 1), 0.5);
+  close(P.atLeastOne(0.5, 2), 0.75);
+  close(P.atLeastOne(1 / 6, 6), 1 - Math.pow(5 / 6, 6));
+});
+
+test("what it refuses, and the global for a bare page", () => {
+  assert.throws(() => P.fromCounts(5, 4), /أكبر من الكلي/);
+  assert.throws(() => P.fromCounts(1, 0), /مش ممكن يكون صفر/);
+  assert.throws(() => P.fromCounts(1.5, 4), /عدد صحيح/);
+  assert.throws(() => P.fromCounts(-1, 4), /سالب/);
+  assert.throws(() => P.complement(1.5), /بين صفر وواحد/);
+  assert.throws(() => P.union(0.8, 0.8, 0.1), /أكبر من واحد/);
+  assert.throws(() => P.conditional(0.3, 0.2), /مستحيل/);
+  assert.throws(() => P.conditional(0.1, 0), /مش ممكن يكون صفر/);
+  assert.throws(() => P.atLeastOne(0.5, 0), /واحد على الأقل/);
+
+  const code = readFileSync(new URL("../lib.js", import.meta.url), "utf8");
+  const box = { Math: Math, Number: Number, isFinite: isFinite };
+  box.globalThis = box;
+  vm.createContext(box);
+  vm.runInContext(code, box);
+  assert.equal(typeof box.ProbabilityTool.fromCounts, "function");
+  close(box.ProbabilityTool.fromCounts(3, 12).probability, 0.25);
+  close(box.ProbabilityTool.atLeastOne(0.5, 2), 0.75);
 });
